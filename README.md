@@ -38,7 +38,7 @@ Program keluar dengan kode 1 bila board tidak lolos validasi internal atau
 screenshot kurang dari 3. Semua run deterministik: tanpa `Date.now()` /
 `Math.random()`, setiap sort punya tie-break slug menaik.
 
-## Model (`lib/model.ts`, `MODEL_VERSION = radar-5`)
+## Model (`lib/model.ts`, `MODEL_VERSION = radar-6`)
 
 Pre-token ketat: `gecko_id` null **dan** `mcap_usd` null. Live-token:
 `gecko_id` non-null (token sudah diperdagangkan; market cap-nya ditampilkan
@@ -56,17 +56,19 @@ rumus yang sama), diperingkat 1..24 menurut market cap untuk tab Live token
 di dashboard.
 
 Implied value per baris — diskon ukuran dari fit power-law atas rasio
-mcap/TVL live-token (slope −0,392: rasio jatuh ~2,5x tiap 10x TVL),
+mcap/TVL live-token (slope −0,30: rasio jatuh ~2x tiap 10x TVL; slope
+pooled −0,392 didangkalkan karena efek ukuran jenuh di atas ~$500 jt —
+slope live-token TVL≥$500 jt hanya −0,055, median bucket >$5 M malah naik),
 base per kategori dari median residual setelah efek ukuran, growth, dan
 maturity dibuang:
 
 ```
 base      = TVL x BASE_MULTIPLE[kategori]
-  Basis Trading 0.600, Canonical Bridge 0.600, CEX 0.529, Bridge 0.510,
-  RWA 0.381, Yield 0.373, Dexs 0.312, Lending 0.226,
-  Liquid Staking 0.190, lainnya 0.320
-sizeDisc  = 1.00 di bawah $50 jt; 0.612 $50–100 jt; 0.372 $100–500 jt;
-            0.248 $500 jt–$1 M; 0.164 $1–5 M; 0.087 di atas $5 M
+  Basis Trading 0.600, Canonical Bridge 0.600, Bridge 0.485, CEX 0.378,
+  RWA 0.349, Yield 0.339, Dexs 0.308, Lending 0.192,
+  Liquid Staking 0.168, lainnya 0.305
+sizeDisc  = 1.00 di bawah $50 jt; 0.687 $50–100 jt; 0.469 $100–500 jt;
+            0.344 $500 jt–$1 M; 0.251 $1–5 M; 0.155 di atas $5 M
 growth    = 1 + clip(change_7d, -60, +60)/100 x 0.5   (null -> 0)
 maturity  = 0.7 + min(umur_hari, 1095)/1095 x 0.5
             (listed_at null atau 2025-05-20, tanggal default yang meragukan -> 1.0 netral;
@@ -75,8 +77,8 @@ implied   = max(1, round(TVL x base x sizeDisc x growth x maturity)), dibatasi 1
 ```
 
 Base adalah median residual mcap/(TVL × sizeDisc × growth × maturity) per
-kategori (n≥5, winsorize 0,005–2,0, shrink ke median residual global 0,320
-bobot n/(n+5), clamp 0,05–0,60); kategori n<5 memakai default 0,320.
+kategori (n≥5, winsorize 0,005–2,0, shrink ke median residual global 0,305
+bobot n/(n+5), clamp 0,05–0,60); kategori n<5 memakai default 0,305.
 Median mcap/TVL mentah per kategori dan per bucket TVL tetap disimpan
 sebagai benchmark mentah untuk modal detail (kategori: Basis Trading 0,482,
 Dexs 0,342, RWA 0,275, Lending 0,132; bucket TVL: <$50 jt 0,419, $50–100 jt
@@ -88,13 +90,20 @@ klaim prediktif: pada 128 live-token bermcap > $0, korelasi log(mcap/TVL)
 dengan change_7d adalah 0,004 dan dengan umur 0,063 — praktis nol.
 
 Validasi pada 128 live-token bermcap > $0 (implied rumus yang sama vs mcap
-sebenarnya): radar-5 median implied/mcap 1,050, 40/128 dalam 0,5–2x,
-77/128 dalam 0,25–4x, mean |log error| 1,538 (radar-4: median 0,804, 40/128,
-66/128, 1,639; radar-3: median 0,453, 29/128, 64/128). Dicek ulang pada
-120 live-token dari data DefiLlama segar 28 Nov 2026 (TVL ≥ $5 jt):
-median 1,122, 40/120 dalam 0,5–2x, 71/120 dalam 0,25–4x, mean |log error|
-1,473 (radar-4: 0,764, 39/120, 62/120, 1,569). Radar-5 menang berpasangan
-atas radar-4 di 72/128 token (set snapshot) dan 71/120 (set segar).
+sebenarnya): radar-6 median implied/mcap 1,006, 40/128 dalam 0,5–2x,
+75/128 dalam 0,25–4x, mean |log error| 1,563 (radar-5: median 1,050, 40/128,
+77/128, 1,538; radar-4: median 0,804, 40/128, 66/128, 1,639; radar-3:
+median 0,453, 29/128, 64/128). Dicek ulang pada 120 live-token dari data
+DefiLlama segar 28 Nov 2026 (TVL ≥ $5 jt): median 1,135, 40/120 dalam
+0,5–2x, 72/120 dalam 0,25–4x, mean |log error| 1,500 (radar-5: 1,122,
+40/120, 71/120, 1,473; radar-4: 0,764, 39/120, 62/120, 1,569). Radar-6
+menang berpasangan atas radar-4 di 72/128 token (set snapshot, sama dengan
+radar-5) dan 68/120 (set segar; radar-5: 71/120). Nilai baris teratas:
+Ethena $853 jt (radar-5: $558 jt; radar-4: $1.026 jt), Morpho $357 jt
+(radar-5: $236 jt; radar-4: $596 jt), SparkLend $238 jt (radar-5: $183 jt;
+radar-4: $351 jt). Median (imp/TVL)/median kategori di board: 0,913
+(radar-5: 0,858; radar-4: 0,792) — baris board paling dekat dengan
+benchmark kategorinya sendiri.
 
 Sort: implied menurun, seri diputus slug menaik. Rank 1..N.
 
@@ -133,16 +142,20 @@ screenshots/             1-board.png, 2-detail.png, 3-filtered.png
 ## Status
 
 - `main.ts` + `lib/model.ts`: selesai, tervalidasi lokal dengan snapshot kit
-  (revisi radar-5: diskon ukuran dari fit power-law log(mcap/TVL) ~ log(TVL)
-  slope −0,392, base dari median residual per kategori, clamp 0,05–0,60;
-  validasi live-token median implied/mcap 1,050, 40/128 dalam 0,5–2x,
-  77/128 dalam 0,25–4x; dicek ulang di 120 live-token segar 28 Nov 2026:
-  median 1,122, 71/120 dalam 0,25–4x).
+  (revisi radar-6: slope diskon ukuran −0,30 — pooled −0,392 didangkalkan
+  karena efek ukuran jenuh di atas ~$500 jt; base dari median residual per
+  kategori, clamp 0,05–0,60; validasi live-token median implied/mcap 1,006,
+  40/128 dalam 0,5–2x, 75/128 dalam 0,25–4x; dicek ulang di 120 live-token
+  segar 28 Nov 2026: median 1,135, 72/120 dalam 0,25–4x; nilai baris
+  teratas kembali ke kisaran radar-4: Ethena $853 jt, Morpho $357 jt).
 - `dashboard/`: `index.html` + `app.css` + `app.js` sudah ada; `app.js`
   membaca `window.RADAR.board.rows` dan `window.RADAR.live` (dengan fallback
   ke bentuk lama), serta memakai tab Live token dari array `live`; filter
   chain + toggle "Watchlist only", benchmark kategori DAN benchmark ukuran
-  di modal detail.
+  di modal detail. Revisi radar-6: `.formula` kembali satu baris (nowrap +
+  scroll horizontal, seperti radar-4) dan paragraf kalibrasi dipersingkat
+  agar header tabel terlihat di 1440×900 tanpa scroll; biaya farm plan kini
+  inline agar ke-6 langkah + baris benchmark muat dalam modal.
 - `screenshots/`: 1-board.png, 2-detail.png (Ethena USDe, rank 1),
   3-filtered.png (filter chain Solana) sudah ada, di-render ulang
-  untuk radar-5.
+  untuk radar-6.

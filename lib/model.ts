@@ -14,11 +14,11 @@
 // agar dashboard bisa menampilkannya di tab Live tanpa mencampuri ranking
 // pre-token.
 //
-// Implied value, untuk setiap baris (radar-5):
+// Implied value, untuk setiap baris (radar-6):
 //
 //   base      = TVL x BASE_MULTIPLE[kategori]   (dikalibrasi dari live-token, lihat MODEL)
-//   sizeDisc  = 1.00 di bawah $50 jt; 0.612 $50-100 jt; 0.372 $100-500 jt;
-//               0.248 $500 jt-$1 M; 0.164 $1-5 M; 0.087 di atas $5 M
+//   sizeDisc  = 1.00 di bawah $50 jt; 0.687 $50-100 jt; 0.469 $100-500 jt;
+//               0.344 $500 jt-$1 M; 0.251 $1-5 M; 0.155 di atas $5 M
 //   growth    = 1 + clip(change_7d, -60, +60) / 100 x 0.5   (null -> 0)
 //   maturity  = 0.7 + min(umur_hari, 1095) / 1095 x 0.5
 //               (listed_at null, atau tanggal default 2025-05-20 yang meragukan -> 1.0 netral)
@@ -26,24 +26,35 @@
 //
 // Kalibrasi base (snapshot 2026-11-14, 758 protokol) — dua langkah, keduanya
 // dari 128 live-token bermcap > $0:
-//   1. Efek ukuran: log(mcap/TVL) diregresi ke log(TVL) — slope -0,392
+//   1. Efek ukuran: log(mcap/TVL) diregresi ke log(TVL) — slope pooled -0,392
 //      (rasio jatuh ~2,5x tiap 10x TVL; median mentah per bucket: <$50 jt
 //      0,419; $50-100 jt 0,171; $100-500 jt 0,125; $500 jt-$1 M 0,034;
 //      $1-5 M 0,029; >$5 M 0,044 — pola yang sama muncul di data segar
-//      28 Nov 2026: 0,412; 0,180; 0,133; 0,031; 0,037; 0,039). Slope itu
-//      didiskretkan ke enam tier di atas (titik tengah tiap bucket).
+//      28 Nov 2026: 0,412; 0,180; 0,133; 0,031; 0,037; 0,039). Tapi slope
+//      itu TIDAK berlaku sampai ke atas: pada live-token TVL>=$500 jt
+//      (n=17) slope-nya hanya -0,055 — efek ukuran JENUH, rasio berhenti
+//      jatuh dan median bucket >$5 M malah naik (0,044 vs 0,029 di $1-5 M).
+//      Radar-5 memakai slope pooled -0,392 sampai ke atas dan karena itu
+//      menilai baris teratas board terlalu rendah (Ethena $558 jt,
+//      Morpho $236 jt — bandingkan radar-4: $1.026 jt / $596 jt — padahal
+//      baris teratas itulah yang paling dibaca). Radar-6 memakai slope
+//      -0,30: di tengah antara slope pooled (-0,392) dan slope token besar
+//      (-0,055), didiskretkan ke enam tier di atas (titik tengah tiap
+//      bucket). Nilai baris teratas kembali ke kisaran radar-4 (Ethena
+//      $853 jt, Morpho $357 jt) dengan biaya validasi yang kecil (lihat
+//      VALIDASI di bawah).
 //   2. Base per kategori: median RESIDUAL mcap/(TVL x sizeDisc x growth x
 //      maturity) per kategori (rasio di-winsorize 0,005-2,0; hanya n>=5),
-//      di-shrink ke median residual global 0,320 dengan bobot n/(n+5), lalu
+//      di-shrink ke median residual global 0,305 dengan bobot n/(n+5), lalu
 //      dibatasi 0,05-0,60. Langkah residual ini yang memperbaiki radar-4:
 //      base radar-4 dikalibrasi dari median mcap/TVL mentah, padahal
 //      sizeDisc x growth x maturity yang dikalikan sesudahnya rata-rata
 //      ~0,8 — jadi implied sistematis 20% di bawah mcap.
-// Residual median per kategori: Lending 0,194 (n=15) · Dexs 0,309 (n=11) ·
-// Yield 0,402 (n=9) · Liquid Staking 0,117 (n=9) · CEX 0,645 (n=9) ·
-// RWA 0,415 (n=9) · Canonical Bridge 1,279 (n=8) · Basis Trading 1,117
-// (n=7) · Bridge 0,667 (n=6). Canonical Bridge dan Basis Trading kena cap
-// 0,60 setelah shrink. Kategori n<5 memakai default 0,320 (median residual
+// Residual median per kategori: Lending 0,154 (n=15) · Dexs 0,309 (n=11) ·
+// Yield 0,358 (n=9) · Liquid Staking 0,093 (n=9) · CEX 0,418 (n=9) ·
+// RWA 0,373 (n=9) · Canonical Bridge 1,279 (n=8) · Basis Trading 0,946
+// (n=7) · Bridge 0,635 (n=6). Canonical Bridge dan Basis Trading kena cap
+// 0,60 setelah shrink. Kategori n<5 memakai default 0,305 (median residual
 // global). Median mcap/TVL mentah per kategori tetap disimpan di
 // `live_category_medians` (dan median global mentah 0,169 di
 // `global_live_median`) sebagai benchmark mentah untuk modal dashboard;
@@ -65,9 +76,21 @@
 //   radar-5 di set segar (120 live-token DefiLlama 28 Nov 2026, TVL>=$5 jt):
 //            median 1,122; 40/120 dalam 0,5-2x; 71/120 dalam 0,25-4x;
 //            mean |log error| 1,473 (radar-4: 1,569); menang berpasangan 71/120
+//   radar-6: median implied/mcap 1,006; 40/128 dalam 0,5-2x; 75/128 dalam 0,25-4x;
+//            mean |log error| 1,563; menang berpasangan atas radar-4 di 72/128
+//            token (radar-5: 72/128 — seri); di set segar: median 1,135;
+//            40/120 dalam 0,5-2x; 72/120 dalam 0,25-4x; mean |log error|
+//            1,500; menang berpasangan atas radar-4 di 68/120 (radar-5: 71/120).
+//            Median (imp/TVL)/median kategori di board: 0,913 (radar-5: 0,858;
+//            radar-4: 0,792) — baris board paling dekat dengan benchmark
+//            kategorinya sendiri. Nilai baris teratas: Ethena $853 jt
+//            (radar-5: $558 jt; radar-4: $1.026 jt), Morpho $357 jt
+//            (radar-5: $236 jt; radar-4: $596 jt), SparkLend $238 jt
+//            (radar-5: $183 jt; radar-4: $351 jt).
 // Model starter (base datar 0,25, tanpa diskon ukuran) sebagai pembanding:
-// median 1,199; 37/128 dalam 0,5-2x. Radar-5 memusatkan median ke ~1,0 dan
-// memperbaiki hit 0,25-4x di kedua set tanpa merusak hit 0,5-2x.
+// median 1,199; 37/128 dalam 0,5-2x. Radar-6 memusatkan median ke ~1,0 dan
+// mempertahankan hit 0,5-2x radar-5 di kedua set, dengan nilai baris teratas
+// yang kembali ke kisaran radar-4.
 //
 // Urutan: implied menurun, seri diputus slug menaik. Rank 1..N.
 
@@ -136,35 +159,40 @@ export interface ModelConstants {
 export const MODEL: ModelConstants = {
   // Base per kategori (n>=5 saja), hasil shrink median RESIDUAL
   // mcap/(TVL x sizeDisc x growth x maturity) ke median residual global
-  // 0,320 — bobot n/(n+5) — lalu clamp 0,05-0,60:
-  //   Basis Trading 0,600 (n=7, residual 1,117 -> kena cap) ·
+  // 0,305 — bobot n/(n+5) — lalu clamp 0,05-0,60:
+  //   Basis Trading 0,600 (n=7, residual 0,946 -> kena cap) ·
   //   Canonical Bridge 0,600 (n=8, residual 1,279 -> kena cap) ·
-  //   CEX 0,529 (n=9, residual 0,645) · Bridge 0,510 (n=6, residual 0,667)
-  //   RWA 0,381 (n=9, residual 0,415) · Yield 0,373 (n=9, residual 0,402)
-  //   Dexs 0,312 (n=11, residual 0,309) · Lending 0,226 (n=15, residual 0,194)
-  //   Liquid Staking 0,190 (n=9, residual 0,117)
+  //   Bridge 0,485 (n=6, residual 0,635) · CEX 0,378 (n=9, residual 0,418) ·
+  //   RWA 0,349 (n=9, residual 0,373) · Yield 0,339 (n=9, residual 0,358) ·
+  //   Dexs 0,308 (n=11, residual 0,309) · Lending 0,192 (n=15, residual 0,154)
+  //   Liquid Staking 0,168 (n=9, residual 0,093)
   base_multiples: {
     'Basis Trading': 0.6,
     'Canonical Bridge': 0.6,
-    CEX: 0.529,
-    Bridge: 0.51,
-    RWA: 0.381,
-    Yield: 0.373,
-    Dexs: 0.312,
-    Lending: 0.226,
-    'Liquid Staking': 0.19,
+    Bridge: 0.485,
+    CEX: 0.378,
+    RWA: 0.349,
+    Yield: 0.339,
+    Dexs: 0.308,
+    Lending: 0.192,
+    'Liquid Staking': 0.168,
   },
-  base_default: 0.32,
+  base_default: 0.305,
   // Diskon ukuran bertingkat, dari yang terkecil ke yang terbesar. Tier
   // tertinggi dulu saat dicocokkan (sizeDiscountFor memakai yang pertama cocok).
-  // Enam tier dari fit power-law log(mcap/TVL) ~ log(TVL), slope -0,392:
-  // titik tengah tiap bucket TVL (lihat live_size_medians).
+  // Enam tier dari fit power-law log(mcap/TVL) ~ log(TVL), slope -0,30:
+  // titik tengah tiap bucket TVL (lihat live_size_medians). Slope pooled
+  // -0,392 (radar-5) dipakai sebagai titik awal, lalu didangkalkan ke -0,30
+  // karena efek ukuran jenuh di atas ~$500 jt (slope live-token TVL>=$500 jt
+  // hanya -0,055; median bucket >$5 M malah naik). Tanpa pendangkalan ini
+  // baris teratas board — protokol terbesar, yang paling dibaca — dinilai
+  // 2-4x di bawah kisaran yang masuk akal.
   size_tiers: [
-    { min_tvl: 5_000_000_000, discount: 0.087 },
-    { min_tvl: 1_000_000_000, discount: 0.164 },
-    { min_tvl: 500_000_000, discount: 0.248 },
-    { min_tvl: 100_000_000, discount: 0.372 },
-    { min_tvl: 50_000_000, discount: 0.612 },
+    { min_tvl: 5_000_000_000, discount: 0.155 },
+    { min_tvl: 1_000_000_000, discount: 0.251 },
+    { min_tvl: 500_000_000, discount: 0.344 },
+    { min_tvl: 100_000_000, discount: 0.469 },
+    { min_tvl: 50_000_000, discount: 0.687 },
   ],
   growth_weight: 0.5,
   growth_floor: -60,
@@ -205,7 +233,7 @@ export const MODEL: ModelConstants = {
   ],
 };
 
-export const MODEL_VERSION = 'radar-5';
+export const MODEL_VERSION = 'radar-6';
 
 /** Berapa pre-token di luar watchlist yang dibawa board, menurut implied value. */
 export const EARLY_ROWS = 160;

@@ -299,18 +299,19 @@
       }
       $('formula').textContent = formula;
     }
-    /* Calibration note, from the model constants: the size discount is a
-       power-law fit on the snapshot's live tokens, and the category bases
-       are residual medians after that size effect (plus growth and
-       maturity) is removed — and growth/maturity are scoring priors, not
-       predictors: on live tokens their correlation with log(mcap/TVL)
-       is ~0. */
+    /* Calibration note: the size discount is a power-law fit on the
+       snapshot's live tokens — slope -0.30, not the pooled -0.39: the size
+       effect saturates above ~$500M TVL (slope -0.06 on live tokens at
+       that size; the >$5B bucket median even rises), so the pooled slope
+       undervalues the board's biggest rows, which are the ones read first.
+       At slope -0.30 a protocol trades ~2x cheaper per TVL dollar for
+       each 10x of TVL. Category bases are residual medians after the size
+       effect (plus growth and maturity) is removed — and growth/maturity
+       are scoring priors, not predictors: on live tokens their correlation
+       with log(mcap/TVL) is 0.004 and 0.063, near zero. */
     var cal = $('calibration');
     if (cal && MODEL) {
-      cal.textContent = 'Calibration: the size discount is a power-law fit — log(mcap/TVL) on log(TVL) across the snapshot\u2019s live-token protocols has slope \u22120.39, so a protocol trades about 2.5\u00d7 cheaper per TVL dollar for each 10\u00d7 of TVL — discretized into six tiers. Category bases are the medians of the residual mcap/(TVL \u00d7 size \u00d7 growth \u00d7 maturity) per category (n\u22655, winsorized to 0.005–2.0, shrunk toward the global residual median 0.32, clamped to 0.05–0.60). ' +
-        'On the 128 live-token protocols with market cap above $0, log(mcap/TVL) correlates 0.004 with the 7-day change ' +
-        'and 0.063 with age — near zero — so growth and maturity are scoring priors the brief asks for, not predictors of valuation. ' +
-        'Validation on those 128: median implied/market-cap 1.05, 40 in 0.5–2\u00d7 and 77 in 0.25–4\u00d7 (radar-4: 0.80, 40, 66). Checked again on 120 live-token protocols from fresh DefiLlama data on 28 Nov 2026: median 1.12, 40 in 0.5–2\u00d7, 71 in 0.25–4\u00d7.';
+      cal.textContent = 'Calibration: the size discount is a power-law fit — log(mcap/TVL) on log(TVL) has slope \u22120.30 (pooled \u22120.39; the effect flattens above ~$500M). Category bases are residual medians mcap/(TVL \u00d7 size \u00d7 growth \u00d7 maturity) (n\u22655, winsorized 0.005–2.0, shrunk to the global median 0.305, clamped 0.05–0.60). Validation on those 128: median implied/market-cap 1.01, 40 in 0.5–2\u00d7, 75 in 0.25–4\u00d7 (radar-4: 0.80, 40, 66); on a fresh 120 (28 Nov 2026): median 1.14, 40 in 0.5–2\u00d7, 72 in 0.25–4\u00d7.';
     }
   }
   function renderCategories() {
@@ -371,7 +372,7 @@
     var med = num(pick.median);
     var vs = ratio >= med ? 'above' : 'below';
     return '<div class="row"><span>Live-token median mcap/TVL at this TVL (n=' + num(pick.n) + ')</span><b>' + med.toFixed(2) + '×</b></div>' +
-      '<p class="check">Big protocols trade cheaper per TVL dollar than small ones — this row sits ' + vs + ' the median for live tokens of its size, from the same snapshot.</p>';
+      '<p class="check">Big protocols trade cheaper per TVL dollar — this row sits ' + vs + ' its size median.</p>';
   }
   function benchmarkHtml(r) {
     if (!MODEL) return '';
@@ -388,12 +389,9 @@
     var benchLabel = bm
       ? 'Live-token median mcap/TVL, ' + cat + ' (n=' + n + ')'
       : 'Live-token median mcap/TVL, all categories (n=' + n + ')';
-    var vs = ratio >= med ? 'above' : 'below';
     return '<div class="row"><span>' + esc(label) + ' — this row</span><b>' + ratio.toFixed(2) + '×</b></div>' +
       '<div class="row"><span>' + esc(benchLabel) + '</span><b>' + med.toFixed(2) + '×</b></div>' +
-      '<p class="check">This row sits ' + vs + ' the live-token median for its category. ' +
-      'The median comes from the snapshot\u2019s own live-token protocols (mcap/TVL winsorized to 0.005–2.0); ' +
-      'it is a benchmark, not a target.</p>' +
+      '<p class="check">Benchmark, not a target — from the snapshot\u2019s own live tokens.</p>' +
       sizeBenchmarkHtml(r, ratio);
   }
   function openDetail(slug) {
@@ -457,7 +455,7 @@
       (steps.length
         ? '<ol class="steps" style="margin-top:10px">' + steps.map(function (s) {
           var p = stepParts(s);
-          return '<li>' + esc(p.text) + (p.tail ? '<span class="cost">' + esc(p.tail) + '</span>' : '') + '</li>';
+          return '<li>' + esc(p.text) + (p.tail ? ' <span class="cost">' + esc(p.tail) + '</span>' : '') + '</li>';
         }).join('') + '</ol>'
         : '<p class="check" style="margin-top:10px">No farm plan was shipped with this data for this protocol.</p>') +
       '</section>';

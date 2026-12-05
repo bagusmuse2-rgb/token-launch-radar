@@ -74,7 +74,7 @@ button { cursor: pointer; }
 .model-steps span { font-size: 14px; }
 .model-steps em { font-style: normal; color: var(--muted); font-size: 12.5px; }
 .model-steps code, .formula code { font-family: var(--font-num); color: var(--cyan); font-size: .92em; }
-.formula { margin-top: var(--s4); padding: var(--s3) var(--s4); background: var(--bg); border: 1px dashed var(--line); border-radius: var(--radius-sm); font-family: var(--font-num); font-size: 13px; color: var(--ink); white-space: normal; overflow-wrap: break-word; }
+.formula { margin-top: var(--s4); padding: var(--s3) var(--s4); background: var(--bg); border: 1px dashed var(--line); border-radius: var(--radius-sm); font-family: var(--font-num); font-size: 13px; color: var(--ink); overflow-x: auto; white-space: nowrap; }
 .calibration { margin-top: var(--s3); color: var(--muted); font-size: 12.5px; max-width: 90ch; }
 .disclaimer { margin-top: var(--s3); color: var(--faint); font-size: 12.5px; }
 
@@ -136,28 +136,28 @@ td.num, th.num { text-align: right; }
 /* Detail modal */
 .detail { width: min(620px, 94vw); max-height: 88vh; padding: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); overflow: auto; }
 .detail::backdrop { background: rgba(4, 6, 12, .72); backdrop-filter: blur(2px); }
-.detail-body { padding: var(--s5); display: grid; gap: var(--s4); }
+.detail-body { padding: 20px; display: grid; gap: 12px; }
 .detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); }
 .detail-top h2 { font-size: 24px; letter-spacing: -.02em; margin-top: var(--s2); }
 .detail-top .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .rank-chip { font: 600 12px/1 var(--font-num); color: var(--amber); border: 1px solid rgba(242, 178, 52, .4); background: rgba(242, 178, 52, .10); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
 .close { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); font-size: 16px; line-height: 1; }
 .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-.kv { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: var(--s3); display: grid; gap: 2px; }
+.kv { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: 10px; display: grid; gap: 2px; }
 .kv span { color: var(--faint); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
 .kv b { font-family: var(--font-num); font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
 .detail h3 { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.model-box { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: var(--s4); display: grid; gap: var(--s2); }
+.model-box { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: 12px; display: grid; gap: 6px; }
 .model-box .row { display: flex; justify-content: space-between; gap: var(--s3); font-size: 13.5px; }
 .model-box .row span { color: var(--muted); }
 .model-box .row b { font-family: var(--font-num); font-weight: 600; text-align: right; }
 .model-box .row.total { border-top: 1px solid var(--line-soft); padding-top: var(--s2); margin-top: 2px; }
 .model-box .row.total b { color: var(--amber); font-size: 15px; }
 .model-box .check { color: var(--faint); font-size: 12px; }
-.steps { margin: 0; padding-left: 22px; display: grid; gap: var(--s3); }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
 .steps li { padding-left: var(--s2); font-size: 14px; }
 .steps li::marker { color: var(--amber); font-family: var(--font-num); font-weight: 700; }
-.steps .cost { display: block; color: var(--muted); font-size: 12.5px; font-family: var(--font-num); margin-top: 2px; }
+.steps .cost { display: inline; color: var(--muted); font-size: 12.5px; font-family: var(--font-num); }
 .detail-note { color: var(--faint); font-size: 12.5px; border-top: 1px solid var(--line-soft); padding-top: var(--s3); }
 
 @media (max-width: 900px) {
